@@ -1,0 +1,40 @@
+[project]
+name = "sidewalk-gaps"
+version = "0.1.0"
+description = "Find places where aerial imagery shows a sidewalk but OpenStreetMap has none."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "geopandas>=0.14",
+    "shapely>=2.0",
+    "pyproj",
+    "pandas",
+    "numpy",
+    "requests",
+    "pyarrow",
+    "pillow",
+]
+
+[project.optional-dependencies]
+# detect --massgis-originals: read MassGIS's JPEG 2000 squares
+massgis = ["rasterio>=1.4"]
+
+[project.scripts]
+sidewalk-gaps = "sidewalk_gaps.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "rasterio>=1.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.1,<0.11"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Package lives at ./sidewalk_gaps, not ./src/sidewalk_gaps
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
