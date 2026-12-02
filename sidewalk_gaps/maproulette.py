@@ -74,7 +74,10 @@ def build_tasks(
     """One row per task, with the properties MapRoulette shows to the mapper."""
     st = stretches[stretches["flag"].isin(flags)].copy()
     if within is not None:
-        st = st[st.intersects(within)]
+        # by midpoint, so a stretch crossing a town line goes to one town only
+        utm = st.estimate_utm_crs() if len(st) else st.crs
+        mid = st.geometry.to_crs(utm).interpolate(0.5, normalized=True)
+        st = st[mid.to_crs(st.crs).within(within).to_numpy()]
     if st.empty:
         return gpd.GeoDataFrame(st)
     crs = st.estimate_utm_crs()
@@ -122,6 +125,18 @@ def write_tasks(tasks: gpd.GeoDataFrame, path: Path) -> None:
         for feat in features:
             fc = {"type": "FeatureCollection", "features": [feat]}
             f.write("\x1e" + json.dumps(fc, separators=(",", ":")) + "\n")
+
+
+def read_tasks(path: Path) -> gpd.GeoDataFrame:
+    """The tasks write_tasks wrote, as a GeoDataFrame in EPSG:4326."""
+    features = [
+        json.loads(line.lstrip("\x1e"))["features"][0]
+        for line in Path(path).read_text().splitlines()
+        if line.strip()
+    ]
+    if not features:
+        return gpd.GeoDataFrame(geometry=gpd.GeoSeries([], crs=4326))
+    return gpd.GeoDataFrame.from_features(features, crs=4326)
 
 
 def challenge_text(tasks: pd.DataFrame, area: str, imagery: str) -> str:

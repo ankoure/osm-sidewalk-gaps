@@ -12,6 +12,9 @@ maproulette ─►  MapRoulette tasks + challenge text
 
 `scripts/maproulette_area.py` runs all of it for one town (see
 [One area, start to finish](#one-area-start-to-finish)).
+`scripts/missing_crossings.py` uses the same detections to find painted
+crosswalks that OSM has no crossing for (see
+[Crosswalks missing from OSM](#crosswalks-missing-from-osm)).
 
 ## How the comparison works
 
@@ -38,7 +41,15 @@ Hits are summed over 25 m pieces. Each piece-side is compared with the
 | `missing_separate_geometry` | road is tagged `sidewalk=separate`, but no line is mapped, and imagery shows a sidewalk |
 | `conflict_tagged_no` | tagged `sidewalk=no`, but imagery shows a sidewalk |
 | `likely_none` | nothing detected (≤10 %) and nothing mapped: a candidate for `sidewalk:<side>=no` |
-| `ok`, `uncertain`, `separate_unverified`, `insufficient` | not exported as stretches; written to `pieces.geojson` with `--write-pieces` |
+| `road_detected` | over 25 % of the piece's samples have their centreline point inside a detection: Tile2Net took the road itself for sidewalk, so the piece can't be judged |
+| `ok`, `uncertain`, `separate_unverified`, `insufficient`, `road_detected` | not exported as stretches; written to `pieces.geojson` with `--write-pieces` |
+
+On narrow streets without curbs, which is most suburban streets, Tile2Net
+often labels the whole road surface as sidewalk, from the tile server's imagery
+as well as from the originals. Every ray would then hit it, on both sides, so a
+sample whose point on the centreline is inside a detection doesn't count as a
+detection. Without this, Natick got 863 `missing` tasks, mostly streets with no
+sidewalk at all; with it, 106. It also removed 16 such false tasks in Cambridge.
 
 Consecutive flagged pieces along the same way and side are merged. Stretches
 shorter than 40 m are dropped. The output line is drawn just outside the curb
@@ -178,6 +189,132 @@ else, such as a Colab run. `--layer`, `--zoom`, `--max-tiles` and
 `--massgis-originals` are passed to `detect`, and `--flags` to `maproulette`.
 If `TILE2NET_PYTHON` can't import tile2net, it stops before downloading
 anything. Cambridge (18 km², 15,500 tiles) takes about 20 minutes on one GPU.
+
+### Many towns at once
+
+`scripts/maproulette_region.py` makes one challenge per town for a list of
+towns, such as the MBTA communities in `data/mbta_communities.csv` (the 177
+cities and towns under the MBTA Communities Act, Section 3A, with their category
+and OSM boundary relation; Boston isn't one, since its zoning isn't under
+Chapter 40A):
+
+```bash
+uv sync --extra massgis --extra pbf
+curl -L -o work/osm/massachusetts-latest.osm.pbf \
+    https://download.geofabrik.de/north-america/us/massachusetts-latest.osm.pbf
+# boundaries, OSM data and the cells, then detect and compare each town:
+uv run scripts/maproulette_region.py data/mbta_communities.csv \
+    --category "Commuter Rail" --pbf work/osm/massachusetts-latest.osm.pbf --plan
+uv run scripts/maproulette_region.py data/mbta_communities.csv \
+    --category "Commuter Rail" --pbf work/osm/massachusetts-latest.osm.pbf
+```
+
+`--pbf` reads the boundaries and streets from an OSM extract, here Geofabrik's
+for Massachusetts (about one day old), instead of asking Overpass once or twice
+per town. Without it they come from Overpass, as for `maproulette_area.py`. A
+town's `osm.json` is kept once it's there; delete it to read it again.
+
+Neighbouring towns' bboxes overlap, and coastal towns' boundaries reach far out
+to sea, so running `maproulette_area.py` on each town would detect much of the
+region twice, and a lot of woods and water. Instead the map is cut into cells of
+48 × 48 zoom-19 tiles, about 2.7 km (`--cell`), and Tile2Net runs once on each cell with a road
+of one of the towns within 40 m (`--road-buffer`). For MassGIS layers the tiles
+are cut from the original squares (`--tile-server` to use the tile server). The
+next cell's tiles are made while Tile2Net works on the current one. When all of
+a town's cells are done, `maproulette_area.py` compares it with those cells'
+polygons. Tasks are given to the town that contains their midpoint, so a stretch
+on a town line is in one challenge only.
+
+Everything goes in `work/<csv name>/`: each town's files in `areas/<town>/` (as
+for `maproulette_area.py`, plus `area.log`), the cells in `cells/` and
+`cells.geojson`, tasks per town in `summary.csv`, and all tasks in
+`all_tasks.geojson` for an overview. Upload each town's own file to MapRoulette.
+Finished cells and towns are kept, so after a failure or Ctrl-C, run the same
+command again. `--only Natick` runs one town; `--recompare` compares finished
+towns again after a change to `compare`.
+
+`detect` stops Tile2Net once it has saved the polygons. After that it builds a
+pedestrian network, which isn't used here and took longer than the inference for
+Cambridge (9 minutes vs 7).
+
+### Towns with hardly any sidewalks mapped
+
+Where a third of a town's street-sides have a sidewalk OSM doesn't, one
+MapRoulette task per gap means thousands of tasks on neighbouring blocks. A
+Tasking Manager project (such as OpenStreetMap US's, tasks.openstreetmap.us)
+suits it better: a mapper takes a square and maps every sidewalk in it.
+
+```bash
+uv run scripts/tasking_manager.py work/mbta_communities/areas/new_bedford_ma ...
+```
+
+For each town folder this writes `tasking_manager/<town>/`: task squares
+(`tasks.geojson`), map tiles of zoom 15 split into quarters, down to zoom 17,
+until each holds about 1.5 km of missing sidewalk (`--work`). It also writes the
+project area, priority areas (the densest squares, holding a quarter of the
+work), the gaps as a reference layer for iD or JOSM, and `project.md` with the
+text and settings for the project form. Every gap is in exactly one task.
+
+### Crosswalks missing from OSM
+
+Tile2Net labels crosswalks as well as sidewalks, and its polygon files keep
+them. `scripts/missing_crossings.py` compares them with OSM's crossings, using
+the detections already on disk, so it needs no GPU:
+
+```bash
+uv run scripts/missing_crossings.py work/mbta_communities/areas/* \
+    --pbf work/osm/massachusetts-latest.osm.pbf
+uv run scripts/missing_crossings.py work/cambridge --area "Cambridge, MA" \
+    --detections work/cambridge/t2n-server --pbf work/osm/massachusetts-latest.osm.pbf
+```
+
+* Polygons less than 1 m apart are one crosswalk. Crosswalks that don't reach
+  within 1 m of a street centreline (the streets `compare` checks, plus trunk
+  roads) are left out, as are those under 8 m². Most of those are on parking
+  aisles and driveways, or are pieces of a crosswalk next to them.
+* A crosswalk is **mapped** when an OSM crossing (a `highway=crossing` or
+  `crossing=*` node, or a `footway`/`path`/`cycleway=crossing` way) is within
+  12 m on the same street way, or within 3 m on any. Distance alone isn't
+  enough: nearly every crossing 3–15 m from a crosswalk turned out to be the one
+  on another leg of the intersection, which is another way, since ways are split
+  at junctions.
+* Otherwise it's **missing**, or **tagged_unmarked** where every crossing that
+  matches it is tagged `crossing=unmarked` or `crossing:markings=no`. Only
+  `missing` makes tasks by default (`--flags missing,tagged_unmarked` adds the
+  other): of the tagged_unmarked ones checked on the imagery, about half showed
+  no clear paint.
+* Missing crosswalks within 25 m of each other make one task, usually an
+  intersection, outlining each crosswalk. A crosswalk belongs to the town it's in.
+
+For each area folder this writes `crossings.json` (the OSM streets and
+crossings, kept; `--refresh-osm` to read them again), `crossings/crosswalks.geojson`
+(every crosswalk with its flag, for QGIS) and
+`maproulette/<area>_crossings.geojson` + `.md`. For a region's towns it also
+writes `crossings_summary.csv` and `all_crossing_tasks.geojson`. OSM data comes
+from `--pbf` (one read, about 30 s for Massachusetts) or else Overpass.
+
+How far to trust it: in Lowell, where half the crosswalks are missing, all 16
+missing ones checked on the imagery were real; in Natick and Framingham, 14 of
+16. Its mistakes (small blobs inside intersections, lane and gore markings) are
+a small, steady share of all crosswalks, about 0.5 % in Cambridge, so they show
+most where little is missing: Cambridge has 1,870 of its 1,898 crosswalks
+mapped, and about half of its 19 tasks are real.
+
+### Seeing what Tile2Net found
+
+```bash
+uv run scripts/map_viewer.py work/mbta_communities/areas/*
+xdg-open work/mbta_communities/viewer/index.html
+```
+
+A map page with a town picker: Tile2Net's sidewalk polygons over the imagery,
+beside the sidewalks already in OSM (as lines, or as tags on the street), the
+MapRoulette tasks (click one for its links) and the town boundary. Where
+`missing_crossings.py` has run, it also shows Tile2Net's crosswalks, OSM's
+crossings and the crosswalk tasks. It opens
+straight from disk, with no web server, because each town's data is a script in
+`viewer/data/` that loads when you pick the town. The imagery and Leaflet come
+from the internet.
 
 ## Things to check on your first run
 

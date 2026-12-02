@@ -4,6 +4,7 @@ import json
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pytest
 from pyproj import Transformer
 from shapely.geometry import box
@@ -114,6 +115,25 @@ def test_flags():
     assert miss.length_m.max() >= 100
     minx, miny, maxx, maxy = stretches.total_bounds
     assert -74 < minx < -69 and 41 < miny < 43
+
+
+def test_road_detected_as_sidewalk():
+    """Tile2Net labels the whole road surface of B St (x=150) as sidewalk, as it
+    does on narrow suburban streets: no task, on either side."""
+    roads, walks = osm.parse(build_osm())
+    road = gpd.GeoSeries([box(146, -150, 154, 150)], crs=26986).translate(X0, Y0)
+    dets = pd.concat(
+        [build_detections(), gpd.GeoDataFrame(geometry=road.to_crs(4326))],
+        ignore_index=True,
+    )
+    pieces, stretches = cmp.compare(roads, walks, dets, cmp.Params(), crs="EPSG:26986")
+    b = pieces[(pieces.osm_way_id == 2) & (pieces.n_valid >= 3)]
+    assert set(b.flag) == {"road_detected"}
+    assert (b.road_covered == 1).all()
+    assert 2 not in set(stretches.osm_way_id)
+    # A St is untouched: its centreline is never inside a detection
+    a = pieces[pieces.osm_way_id == 1]
+    assert (a.road_covered == 0).all() and "missing" in set(a.flag)
 
 
 def test_cli(tmp_path):

@@ -1,0 +1,178 @@
+area,category,osm_relation
+"Braintree, MA",Rapid Transit,2388233
+"Brookline, MA",Rapid Transit,2306361
+"Cambridge, MA",Rapid Transit,1933745
+"Chelsea, MA",Rapid Transit,2362263
+"Everett, MA",Rapid Transit,1842139
+"Malden, MA",Rapid Transit,1842140
+"Medford, MA",Rapid Transit,1931997
+"Milton, MA",Rapid Transit,2315739
+"Newton, MA",Rapid Transit,1942017
+"Quincy, MA",Rapid Transit,2387397
+"Revere, MA",Rapid Transit,2362362
+"Somerville, MA",Rapid Transit,1933746
+"Abington, MA",Commuter Rail,2395707
+"Acton, MA",Commuter Rail,1832779
+"Andover, MA",Commuter Rail,1840196
+"Ashland, MA",Commuter Rail,1863551
+"Attleboro, MA",Commuter Rail,1946500
+"Ayer, MA",Commuter Rail,1834210
+"Belmont, MA",Commuter Rail,1933718
+"Beverly, MA",Commuter Rail,2375462
+"Billerica, MA",Commuter Rail,1838336
+"Bridgewater, MA",Commuter Rail,2395776
+"Brockton, MA",Commuter Rail,2395709
+"Canton, MA",Commuter Rail,2389799
+"Cohasset, MA",Commuter Rail,2387396
+"Concord, MA",Commuter Rail,1840166
+"Dedham, MA",Commuter Rail,2306370
+"Fall River, MA",Commuter Rail,2396246
+"Fitchburg, MA",Commuter Rail,1844165
+"Foxborough, MA",Commuter Rail,1948160
+"Framingham, MA",Commuter Rail,1863552
+"Franklin, MA",Commuter Rail,1949630
+"Freetown, MA",Commuter Rail,2396247
+"Gloucester, MA",Commuter Rail,2377876
+"Halifax, MA",Commuter Rail,2395769
+"Hamilton, MA",Commuter Rail,2366804
+"Hanson, MA",Commuter Rail,2395699
+"Haverhill, MA",Commuter Rail,1931984
+"Hingham, MA",Commuter Rail,2387525
+"Holbrook, MA",Commuter Rail,2389793
+"Ipswich, MA",Commuter Rail,2379500
+"Kingston, MA",Commuter Rail,2387527
+"Lawrence, MA",Commuter Rail,1840197
+"Leominster, MA",Commuter Rail,1844174
+"Lincoln, MA",Commuter Rail,1840168
+"Littleton, MA",Commuter Rail,1834211
+"Lowell, MA",Commuter Rail,1805416
+"Lynn, MA",Commuter Rail,2372904
+"Manchester-by-the-Sea, MA",Commuter Rail,2377874
+"Mansfield, MA",Commuter Rail,1948161
+"Melrose, MA",Commuter Rail,1842125
+"Middleborough, MA",Commuter Rail,2395791
+"Natick, MA",Commuter Rail,1865757
+"Needham, MA",Commuter Rail,1943944
+"New Bedford, MA",Commuter Rail,2396248
+"Newburyport, MA",Commuter Rail,2385554
+"Norfolk, MA",Commuter Rail,1949269
+"Norwood, MA",Commuter Rail,2389803
+"Randolph, MA",Commuter Rail,2388232
+"Reading, MA",Commuter Rail,1842127
+"Rockport, MA",Commuter Rail,2377878
+"Rowley, MA",Commuter Rail,2379515
+"Salem, MA",Commuter Rail,2373035
+"Scituate, MA",Commuter Rail,2387532
+"Sharon, MA",Commuter Rail,1948164
+"Shirley, MA",Commuter Rail,1834212
+"Southborough, MA",Commuter Rail,1844193
+"Stoughton, MA",Commuter Rail,1946483
+"Swampscott, MA",Commuter Rail,2373034
+"Taunton, MA",Commuter Rail,2402321
+"Wakefield, MA",Commuter Rail,1842129
+"Walpole, MA",Commuter Rail,2389805
+"Waltham, MA",Commuter Rail,1865772
+"Wellesley, MA",Commuter Rail,1943945
+"Wenham, MA",Commuter Rail,2366806
+"Westborough, MA",Commuter Rail,1844206
+"Weston, MA",Commuter Rail,1901018
+"Westwood, MA",Commuter Rail,2389802
+"Weymouth, MA",Commuter Rail,2387395
+"Whitman, MA",Commuter Rail,2395705
+"Wilmington, MA",Commuter Rail,1842130
+"Winchester, MA",Commuter Rail,1931998
+"Woburn, MA",Commuter Rail,1931999
+"Worcester, MA",Commuter Rail,1844209
+"Amesbury, MA",Adjacent,2385570
+"Arlington, MA",Adjacent,1933055
+"Auburn, MA",Adjacent,1844154
+"Bedford, MA",Adjacent,1838335
+"Bellingham, MA",Adjacent,1949524
+"Burlington, MA",Adjacent,1838337
+"Chelmsford, MA",Adjacent,1801797
+"Danvers, MA",Adjacent,2355159
+"Dracut, MA",Adjacent,1805428
+"Duxbury, MA",Adjacent,2387524
+"East Bridgewater, MA",Adjacent,2395767
+"Easton, MA",Adjacent,2402313
+"Georgetown, MA",Adjacent,1936105
+"Grafton, MA",Adjacent,1844167
+"Hanover, MA",Adjacent,2395696
+"Holden, MA",Adjacent,1844170
+"Holliston, MA",Adjacent,1865799
+"Hopkinton, MA",Adjacent,1865800
+"Hull, MA",Adjacent,2387526
+"Lexington, MA",Adjacent,1840167
+"Lynnfield, MA",Adjacent,2355160
+"Marblehead, MA",Adjacent,2373036
+"Marlborough, MA",Adjacent,1863553
+"Marshfield, MA",Adjacent,2387529
+"Maynard, MA",Adjacent,1832780
+"Medfield, MA",Adjacent,1948252
+"Medway, MA",Adjacent,1948253
+"Methuen, MA",Adjacent,1840198
+"Middleton, MA",Adjacent,1935153
+"Millbury, MA",Adjacent,1844178
+"Millis, MA",Adjacent,1948254
+"North Andover, MA",Adjacent,1840199
+"North Attleborough, MA",Adjacent,1948162
+"North Reading, MA",Adjacent,1842126
+"Northborough, MA",Adjacent,1844182
+"Northbridge, MA",Adjacent,1844183
+"Norton, MA",Adjacent,1946501
+"Norwell, MA",Adjacent,2395689
+"Peabody, MA",Adjacent,2355161
+"Pembroke, MA",Adjacent,2395814
+"Plymouth, MA",Adjacent,2387531
+"Raynham, MA",Adjacent,2402315
+"Rockland, MA",Adjacent,2395690
+"Salisbury, MA",Adjacent,2385580
+"Saugus, MA",Adjacent,2372922
+"Seekonk, MA",Adjacent,1949886
+"Shrewsbury, MA",Adjacent,1844192
+"Stoneham, MA",Adjacent,1842128
+"Sudbury, MA",Adjacent,1834225
+"Tewksbury, MA",Adjacent,1838338
+"Tyngsborough, MA",Adjacent,1790693
+"Wareham, MA",Adjacent,2387533
+"Watertown, MA",Adjacent,1933719
+"Wayland, MA",Adjacent,1863555
+"West Boylston, MA",Adjacent,1844204
+"Westford, MA",Adjacent,1809172
+"Winthrop, MA",Adjacent,2362284
+"Wrentham, MA",Adjacent,1949270
+"Ashburnham, MA",Adjacent Small Town,1844152
+"Ashby, MA",Adjacent Small Town,1809164
+"Berkley, MA",Adjacent Small Town,2396243
+"Bourne, MA",Adjacent Small Town,2387625
+"Boxborough, MA",Adjacent Small Town,1834223
+"Boxford, MA",Adjacent Small Town,1936104
+"Carlisle, MA",Adjacent Small Town,1817757
+"Carver, MA",Adjacent Small Town,2395805
+"Dover, MA",Adjacent Small Town,1865756
+"Essex, MA",Adjacent Small Town,2379501
+"Groton, MA",Adjacent Small Town,1832405
+"Groveland, MA",Adjacent Small Town,1936106
+"Harvard, MA",Adjacent Small Town,1834224
+"Lakeville, MA",Adjacent Small Town,2395855
+"Lancaster, MA",Adjacent Small Town,1844172
+"Leicester, MA",Adjacent Small Town,1844173
+"Lunenburg, MA",Adjacent Small Town,1844175
+"Merrimac, MA",Adjacent Small Town,1965521
+"Nahant, MA",Adjacent Small Town,2362391
+"Newbury, MA",Adjacent Small Town,2385335
+"Paxton, MA",Adjacent Small Town,1844186
+"Plympton, MA",Adjacent Small Town,2395798
+"Princeton, MA",Adjacent Small Town,1844189
+"Rehoboth, MA",Adjacent Small Town,1949885
+"Rochester, MA",Adjacent Small Town,2395856
+"Sherborn, MA",Adjacent Small Town,1863554
+"Sterling, MA",Adjacent Small Town,1844196
+"Stow, MA",Adjacent Small Town,1800485
+"Sutton, MA",Adjacent Small Town,1844198
+"Topsfield, MA",Adjacent Small Town,2366805
+"Townsend, MA",Adjacent Small Town,1809156
+"Upton, MA",Adjacent Small Town,1844200
+"West Bridgewater, MA",Adjacent Small Town,2395778
+"West Newbury, MA",Adjacent Small Town,2385414
+"Westminster, MA",Adjacent Small Town,1844207

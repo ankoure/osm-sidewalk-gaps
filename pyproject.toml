@@ -18,12 +18,16 @@ dependencies = [
 [project.optional-dependencies]
 # detect --massgis-originals: read MassGIS's JPEG 2000 squares
 massgis = ["rasterio>=1.4"]
+pbf = [
+    "osmium>=4",
+]
 
 [project.scripts]
 sidewalk-gaps = "sidewalk_gaps.cli:main"
 
 [dependency-groups]
 dev = [
+    "osmium>=4",
     "pytest>=8",
     "rasterio>=1.4",
 ]

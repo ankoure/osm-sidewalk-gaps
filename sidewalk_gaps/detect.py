@@ -39,8 +39,15 @@ def run_tile2net(
     python_cmd: str = "python",
     extra_generate: list[str] | None = None,
     extra_inference: list[str] | None = None,
+    stop_after_polygons: bool = True,
+    poll: float = 5.0,
 ) -> None:
-    """tiles: path template of the local tiles, e.g. /data/tiles/LAYER/z/x/y.jpg"""
+    """tiles: path template of the local tiles, e.g. /data/tiles/LAYER/z/x/y.jpg
+
+    After saving the polygons, Tile2Net inference builds a pedestrian network from
+    them, which takes longer than the inference itself (9 vs 7 minutes for
+    Cambridge) and isn't used here. With stop_after_polygons, Tile2Net is stopped
+    once the polygons are on disk (it writes them atomically)."""
     output.mkdir(parents=True, exist_ok=True)
     gen = [
         python_cmd,
@@ -78,13 +85,30 @@ def run_tile2net(
     p1 = subprocess.Popen(gen, stdout=subprocess.PIPE)
     p2 = subprocess.Popen(inf, stdin=p1.stdout)
     p1.stdout.close()
-    rc2 = p2.wait()
-    rc1 = p1.wait()
+    try:
+        while True:
+            try:
+                rc2 = p2.wait(timeout=poll)
+                break
+            except subprocess.TimeoutExpired:
+                if stop_after_polygons and _new_polygon_files(output, start):
+                    log.info(
+                        "Polygons saved; stopping Tile2Net before its pedestrian "
+                        "network step, which isn't used here"
+                    )
+                    _stop(p2)
+                    rc2 = 0
+                    break
+        rc1 = p1.wait()
+    except BaseException:  # Ctrl-C or SIGTERM: don't leave Tile2Net on the GPU
+        _stop(p2)
+        _stop(p1)
+        raise
     if rc1 or rc2:
         # Inference saves the polygons, then builds a pedestrian network from them,
         # which can fail (e.g. centerline's TooFewRidgesError on a tiny crosswalk).
         # Only the polygons are used here, so a failure after they're written is fine.
-        written = [p for p in polygon_files(output) if p.stat().st_mtime >= start]
+        written = _new_polygon_files(output, start)
         if rc1 == 0 and written:
             log.warning(
                 "tile2net inference exited %d after writing %s, in its pedestrian "
@@ -94,6 +118,21 @@ def run_tile2net(
             )
             return
         raise RuntimeError(f"tile2net failed (generate={rc1}, inference={rc2})")
+
+
+def _stop(p: subprocess.Popen, grace: float = 30) -> None:
+    if p.poll() is not None:
+        return
+    p.terminate()
+    try:
+        p.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
+
+
+def _new_polygon_files(output: Path, since: float) -> list[Path]:
+    return [p for p in polygon_files(output) if p.stat().st_mtime >= since]
 
 
 def polygon_files(output: Path) -> list[Path]:

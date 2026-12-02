@@ -59,6 +59,11 @@ class Params:
     osm_present: float = 0.5  # OSM line coverage >= this -> mapped as geometry
     min_stretch: float = 40.0  # drop flagged stretches shorter than this (m)
     marker_offset: float = 2.0  # draw output lines this far outside the curb
+    # On narrow streets without curbs (most suburbs), Tile2Net often labels the
+    # road itself as sidewalk, and every ray then crosses it. A sample whose point
+    # on the centreline is inside a detection doesn't count for detection, and a
+    # piece with more than this share of such samples is flagged road_detected.
+    road_covered_max: float = 0.25
 
 
 # ---------------------------------------------------------------- OSM tags
@@ -207,9 +212,15 @@ def _rays(
 # ---------------------------------------------------------------- main
 
 
-def classify(osm_status: str, det_cov: float, n_valid: int, p: Params) -> str:
+def classify(
+    osm_status: str, det_cov: float, n_valid: int, p: Params, road_covered: float = 0
+) -> str:
     if n_valid < p.min_samples:
         return "insufficient"
+    if osm_status in ("mapped_geometry", "mapped_tag"):
+        return "ok"
+    if road_covered > p.road_covered_max:
+        return "road_detected"  # the detections here are the road, not sidewalks
     det_yes = det_cov >= p.det_present
     det_no = det_cov <= p.det_absent
     if osm_status == "unmapped":
@@ -249,16 +260,27 @@ def compare(
 
     det_geoms = dets.geometry.to_numpy() if len(dets) else []
     walk_geoms = walks.geometry.to_numpy() if len(walks) else []
+    centre = shapely.points(s["x"].to_numpy(), s["y"].to_numpy())
+    road_covered = _hits(centre, det_geoms) & s["valid"].to_numpy()
 
     records = []
     for side, sign in ((LEFT, 1.0), (RIGHT, -1.0)):
         det_hit = _hits(_rays(s, sign, inner, shw + p.search), det_geoms)
         osm_hit = _hits(_rays(s, sign, inner, shw + p.search + p.osm_extra), walk_geoms)
-        df = s.assign(side=side, det=det_hit & s["valid"], osm=osm_hit & s["valid"])
+        det_valid = s["valid"] & ~road_covered
+        df = s.assign(
+            side=side,
+            det=det_hit & det_valid,
+            det_valid=det_valid,
+            covered=road_covered,
+            osm=osm_hit & s["valid"],
+        )
         g = (
             df.groupby(["road", "piece", "side"])
             .agg(
                 n_valid=("valid", "sum"),
+                n_det_valid=("det_valid", "sum"),
+                n_covered=("covered", "sum"),
                 det_hits=("det", "sum"),
                 osm_hits=("osm", "sum"),
                 d0=("d", "min"),
@@ -269,7 +291,10 @@ def compare(
         records.append(g)
     pieces = pd.concat(records, ignore_index=True)
     nv = pieces["n_valid"].clip(lower=1)
-    pieces["det_coverage"] = (pieces["det_hits"] / nv).round(3)
+    pieces["det_coverage"] = (
+        pieces["det_hits"] / pieces["n_det_valid"].clip(lower=1)
+    ).round(3)
+    pieces["road_covered"] = (pieces["n_covered"] / nv).round(3)
     pieces["osm_geom_coverage"] = (pieces["osm_hits"] / nv).round(3)
 
     tags = roads["tags"].to_numpy()
@@ -290,9 +315,12 @@ def compare(
 
     pieces["osm_status"] = pieces.apply(status, axis=1)
     pieces["flag"] = [
-        classify(st, dc, nv_, p)
-        for st, dc, nv_ in zip(
-            pieces["osm_status"], pieces["det_coverage"], pieces["n_valid"]
+        classify(st, dc, nv_, p, rc)
+        for st, dc, nv_, rc in zip(
+            pieces["osm_status"],
+            pieces["det_coverage"],
+            pieces["n_valid"],
+            pieces["road_covered"],
         )
     ]
 
@@ -325,6 +353,7 @@ def compare(
         "osm_status",
         "osm_tag",
         "det_coverage",
+        "road_covered",
         "osm_geom_coverage",
         "n_valid",
         "geometry",
